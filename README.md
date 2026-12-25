@@ -10,7 +10,8 @@ is a kezdőképernyőről indul, és internet nélkül is működik.
 
 ## Telefonra telepítés
 
-Az appnak egy `https://` címen kell elérhetőnek lennie (bármilyen statikus tárhely jó, nincs build lépés).
+Az app címe: **https://cybersamurai64.github.io/MonsterTracker/**
+(GitHub Pages; a `main` ágra feltöltött módosítás pár percen belül kikerül, build lépés nincs.)
 
 - **Android (Chrome):** nyisd meg a címet → ⋮ menü → *Hozzáadás a kezdőképernyőhöz* / *Telepítés*.
 - **iPhone (Safari):** nyisd meg a címet → Megosztás → *Főképernyőhöz adás*.
