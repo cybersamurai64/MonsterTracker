@@ -19,6 +19,8 @@
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.4" r="3.6"/></symbol>
     <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8"/></symbol>
     <symbol id="i-can" viewBox="0 0 24 24"><path d="M8 3h8M8 3 6.5 6v12.5L8 21h8l1.5-2.5V6L16 3M6.5 6h11M6.5 18.5h11"/></symbol>
+    <symbol id="i-stats" viewBox="0 0 24 24"><path d="M3.5 20.5h17M7 17v-5M12 17V5M17 17V9"/></symbol>
+    <symbol id="i-recap" viewBox="0 0 24 24"><path d="M4 9h12v11.5H4zM8 9V6h12v11.5h-4M12 6V3.5"/></symbol>
     <symbol id="i-prev" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
@@ -38,6 +40,17 @@
     <div class="grid" id="grid"></div>
   </main>
 
+  <main id="view-stats" class="view" hidden>
+    <header class="top"><h1>Statisztika</h1></header>
+    <div id="stats"></div>
+  </main>
+
+  <main id="view-recaps" class="view" hidden>
+    <header class="top"><h1>Recap</h1></header>
+    <p class="summary" id="recaps-summary"></p>
+    <ul class="recap-list" id="recap-list"></ul>
+  </main>
+
   <main id="view-flavors" class="view" hidden>
     <header class="top">
       <h1>Ízek</h1>
@@ -51,7 +64,9 @@
 
   <nav class="bar" aria-label="Fő menü">
     <button class="tab" id="tab-log" aria-current="page"><svg><use href="#i-calendar"/></svg>Napló</button>
+    <button class="tab" id="tab-stats"><svg><use href="#i-stats"/></svg>Statisztika</button>
     <button class="shoot" id="shoot" aria-label="Monster lefotózása"><svg><use href="#i-camera"/></svg></button>
+    <button class="tab" id="tab-recaps"><svg><use href="#i-recap"/></svg>Recap</button>
     <button class="tab" id="tab-flavors"><svg><use href="#i-can"/></svg>Ízek</button>
   </nav>
 
@@ -85,6 +100,17 @@
     </header>
     <div class="day-body" id="day-body"></div>
     <footer class="sheet-foot"><button class="btn" id="day-add"></button></footer>
+  </dialog>
+
+  <!-- Havi recap -->
+  <dialog id="recap" class="sheet recap" aria-labelledby="recap-title">
+    <div class="recap-progress" id="recap-progress" aria-hidden="true"></div>
+    <header class="sheet-top">
+      <h2 id="recap-title"></h2>
+      <button class="icon-btn" data-close aria-label="Bezárás"><svg><use href="#i-close"/></svg></button>
+    </header>
+    <div class="recap-track" id="recap-track" tabindex="-1"></div>
+    <footer class="sheet-foot"><button class="btn" id="recap-next"></button></footer>
   </dialog>
 
   <!-- Íz átnevezése -->

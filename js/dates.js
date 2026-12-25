@@ -17,15 +17,31 @@ function parseDay(key) {
 
 const longFormat = new Intl.DateTimeFormat('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' });
 const shortFormat = new Intl.DateTimeFormat('hu-HU', { year: 'numeric', month: 'short', day: 'numeric' });
-const monthFormat = new Intl.DateTimeFormat('hu-HU', { month: 'long' });
+const monthDayFormat = new Intl.DateTimeFormat('hu-HU', { month: 'long', day: 'numeric' });
 const timeFormat = new Intl.DateTimeFormat('hu-HU', { hour: '2-digit', minute: '2-digit' });
 
 export const formatDayLong = (key) => longFormat.format(parseDay(key));
 export const formatDayShort = (key) => shortFormat.format(parseDay(key));
 export const formatTime = (ms) => timeFormat.format(new Date(ms));
-export const formatMonth = (year, month) => monthFormat.format(new Date(year, month, 1));
+export const formatMonthDay = (key) => monthDayFormat.format(parseDay(key));
 
 export const daysInMonth = (year, month) => new Date(year, month + 1, 0).getDate();
 
 /** Hány üres hely van a hónap elseje előtt, ha a hét hétfővel kezdődik. */
 export const leadingBlanks = (year, month) => (new Date(year, month, 1).getDay() + 6) % 7;
+
+// ---------- Magyar nevek és ragozott alakok ----------
+
+const MONTHS = [
+  'január', 'február', 'március', 'április', 'május', 'június',
+  'július', 'augusztus', 'szeptember', 'október', 'november', 'december',
+];
+const monthIndex = (month) => Number(month.slice(5, 7)) - 1;
+
+/** A hónapot itt "ÉÉÉÉ-HH" kulcs jelöli. */
+export const monthName = (month) => MONTHS[monthIndex(month)];
+export const monthNameIn = (month) => `${monthName(month)}${monthIndex(month) >= 8 ? 'ben' : 'ban'}`;
+
+export const WEEKDAYS = ['hétfő', 'kedd', 'szerda', 'csütörtök', 'péntek', 'szombat', 'vasárnap'];
+export const WEEKDAYS_SHORT = ['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'];
+export const WEEKDAYS_ON = ['hétfőn', 'kedden', 'szerdán', 'csütörtökön', 'pénteken', 'szombaton', 'vasárnap'];

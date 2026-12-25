@@ -1,12 +1,14 @@
 import * as db from './db.js';
+import { $, el, icon } from './dom.js';
 import { prepareImage } from './image.js';
 import { createBackup, restoreBackup } from './backup.js';
+import { renderStats } from './stats-view.js';
+import { initRecap, openRecap } from './recap-view.js';
+import { buildRecap, monthOf, pendingRecap, recapMonths, shiftMonth } from './stats.js';
 import {
   dayKey, monthDayKey, daysInMonth, leadingBlanks,
-  formatDayLong, formatDayShort, formatMonth, formatTime,
+  formatDayLong, formatDayShort, formatTime, monthName,
 } from './dates.js';
-
-const $ = (id) => document.getElementById(id);
 
 const now = new Date();
 const state = {
@@ -17,12 +19,6 @@ const state = {
 };
 
 // ---------- Segédek ----------
-
-function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-}
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 const cleanName = (text) => text.trim().replace(/\s+/g, ' ');
@@ -76,6 +72,15 @@ async function thumbUrl(id) {
   return thumbUrls.get(id);
 }
 
+/** Bélyegkép, ami akkor jelenik meg, amikor betöltődött. */
+function thumbImage(id) {
+  const img = el('img', { alt: '', hidden: true });
+  thumbUrl(id).then((url) => {
+    if (url) Object.assign(img, { src: url, hidden: false });
+  }).catch(console.error);
+  return img;
+}
+
 function dropThumb(id) {
   if (thumbUrls.has(id)) URL.revokeObjectURL(thumbUrls.get(id));
   thumbUrls.delete(id);
@@ -89,7 +94,7 @@ function renderLog() {
   const thisMonth = today.slice(0, 7);
   const shownMonth = monthDayKey(year, month, 1).slice(0, 7);
 
-  $('month-name').textContent = formatMonth(year, month);
+  $('month-name').textContent = monthName(shownMonth);
   $('month-year').textContent = year;
   $('month-next').disabled = shownMonth >= thisMonth;
 
@@ -109,11 +114,7 @@ function renderLog() {
     if (drinks.length) {
       cell.classList.add('full');
       const latest = drinks.reduce((a, b) => (b.createdAt > a.createdAt ? b : a));
-      const img = el('img', { alt: '', hidden: true });
-      cell.prepend(img);
-      thumbUrl(latest.id).then((url) => {
-        if (url) Object.assign(img, { src: url, hidden: false });
-      }).catch(console.error);
+      cell.prepend(thumbImage(latest.id));
       if (drinks.length > 1) cell.append(el('span', { className: 'times', textContent: `${drinks.length}×` }));
     }
     cell.addEventListener('click', () => openDay(day));
@@ -516,6 +517,52 @@ $('flavor-delete').addEventListener('click', async () => {
   renderAll();
 });
 
+// ---------- Recap ----------
+
+// Melyik hónap recapje volt már megnyitva; ebből tudja az app, mikor kell magától felugrania.
+const RECAP_SEEN = 'monster-naplo-recap-seen';
+const seenRecap = () => localStorage.getItem(RECAP_SEEN);
+
+function showRecap(month) {
+  const recap = buildRecap(state.entries, month, dayKey());
+  if (!recap) return;
+  openRecap(recap, { flavorName, thumbImage });
+  if (recap.finished && month > (seenRecap() ?? '')) localStorage.setItem(RECAP_SEEN, month);
+}
+
+function showPendingRecap() {
+  if (document.hidden || document.querySelector('dialog[open]')) return;
+  const month = pendingRecap(state.entries, dayKey(), seenRecap());
+  if (month) showRecap(month);
+}
+
+function renderRecaps() {
+  const current = monthOf(dayKey());
+  $('recaps-summary').textContent =
+    `Minden hónap végén magától elkészül, és a következő hónap első megnyitásakor felugrik. A mostani ${monthName(shiftMonth(current, 1))} 1-jén lesz kész.`;
+
+  $('recap-list').replaceChildren(...recapMonths(state.entries).map((month) => {
+    const recap = buildRecap(state.entries, month, dayKey());
+    const [leader, tie] = recap.leaders;
+    const favorite = leader && !tie ? flavorName(leader) : null;
+    const pile = el('span', { className: 'pile' }, ...recap.entries.slice(-3).map((e) => {
+      const frame = el('span', { className: 'frame' });
+      frame.append(thumbImage(e.id));
+      return frame;
+    }));
+    const row = el('button', { className: 'recap-row' },
+      pile,
+      el('span', { className: 'recap-text' },
+        el('b', { textContent: `${monthName(month)} ${month.slice(0, 4)}` }),
+        el('span', { textContent: [recap.finished ? '' : 'Eddig', `${recap.count} doboz`].filter(Boolean).join(' ') + (favorite ? `, főleg ${favorite}` : '') })),
+      icon('i-next'));
+    row.addEventListener('click', () => showRecap(month));
+    return el('li', {}, row);
+  }));
+}
+
+initRecap();
+
 // ---------- Biztonsági mentés ----------
 
 $('open-backup').addEventListener('click', () => {
@@ -573,8 +620,10 @@ $('backup-restore').addEventListener('click', () => {
 
 // ---------- Indulás ----------
 
+const VIEWS = ['log', 'stats', 'recaps', 'flavors'];
+
 function showView(name) {
-  for (const view of ['log', 'flavors']) {
+  for (const view of VIEWS) {
     $(`view-${view}`).hidden = view !== name;
     if (view === name) $(`tab-${view}`).setAttribute('aria-current', 'page');
     else $(`tab-${view}`).removeAttribute('aria-current');
@@ -590,7 +639,7 @@ $('tab-log').addEventListener('click', () => {
   }
   showView('log');
 });
-$('tab-flavors').addEventListener('click', () => showView('flavors'));
+for (const view of ['stats', 'recaps', 'flavors']) $(`tab-${view}`).addEventListener('click', () => showView(view));
 
 $('confirm-yes').addEventListener('click', () => $('confirm').close('yes'));
 for (const button of document.querySelectorAll('[data-close]')) {
@@ -599,6 +648,8 @@ for (const button of document.querySelectorAll('[data-close]')) {
 
 function renderAll() {
   renderLog();
+  renderStats($('stats'), { entries: state.entries, today: dayKey(), flavorName });
+  renderRecaps();
   renderFlavors();
 }
 
@@ -614,11 +665,12 @@ document.addEventListener('visibilitychange', () => {
   const wasOnCurrentMonth = monthDayKey(state.year, state.month, 1).slice(0, 7) === renderedDay.slice(0, 7);
   renderedDay = dayKey();
   if (wasOnCurrentMonth) showMonthOf(renderedDay);
-  renderLog();
+  renderAll();
+  showPendingRecap();
 });
 
 renderAll();
-loadState().catch((error) => {
+loadState().then(showPendingRecap, (error) => {
   console.error(error);
   $('month-summary').textContent = 'A mentett képek nem olvashatók. Privát böngészőablakban az app nem tud menteni.';
 });

@@ -1,7 +1,7 @@
 // Offline működés: telepítéskor minden fájl a gyorsítótárba kerül, utána onnan indul az app.
 // FONTOS: ha bármelyik fájl változik, növeld a VERSION értékét, különben a telefon a régit futtatja.
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const PREFIX = 'monster-naplo-';
 const CACHE = PREFIX + VERSION;
 
@@ -10,9 +10,14 @@ const FILES = [
   './css/style.css',
   './js/app.js',
   './js/backup.js',
+  './js/charts.js',
   './js/dates.js',
   './js/db.js',
+  './js/dom.js',
   './js/image.js',
+  './js/recap-view.js',
+  './js/stats-view.js',
+  './js/stats.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
