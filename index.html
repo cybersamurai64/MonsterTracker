@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Monster napló</title>
+  <meta name="description" content="Fotós napló a megivott Monsterekről.">
+  <meta name="theme-color" content="#e4e8e7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14181a" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Monster napló">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <svg hidden>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.4" r="3.6"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8"/></symbol>
+    <symbol id="i-can" viewBox="0 0 24 24"><path d="M8 3h8M8 3 6.5 6v12.5L8 21h8l1.5-2.5V6L16 3M6.5 6h11M6.5 18.5h11"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-backup" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5M4 16.5V20h16v-3.5"/></symbol>
+  </svg>
+
+  <main id="view-log" class="view">
+    <header class="top">
+      <h1><span id="month-name"></span> <small id="month-year"></small></h1>
+      <div class="top-actions">
+        <button class="icon-btn" id="month-prev" aria-label="Előző hónap"><svg><use href="#i-prev"/></svg></button>
+        <button class="icon-btn" id="month-next" aria-label="Következő hónap"><svg><use href="#i-next"/></svg></button>
+      </div>
+    </header>
+    <p class="summary" id="month-summary" aria-live="polite"></p>
+    <div class="weekdays" aria-hidden="true"><span>H</span><span>K</span><span>Sze</span><span>Cs</span><span>P</span><span>Szo</span><span>V</span></div>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <main id="view-flavors" class="view" hidden>
+    <header class="top">
+      <h1>Ízek</h1>
+      <div class="top-actions">
+        <button class="icon-btn" id="open-backup" aria-label="Biztonsági mentés"><svg><use href="#i-backup"/></svg></button>
+      </div>
+    </header>
+    <p class="summary" id="flavors-summary"></p>
+    <ul class="flavor-list" id="flavor-list"></ul>
+  </main>
+
+  <nav class="bar" aria-label="Fő menü">
+    <button class="tab" id="tab-log" aria-current="page"><svg><use href="#i-calendar"/></svg>Napló</button>
+    <button class="shoot" id="shoot" aria-label="Monster lefotózása"><svg><use href="#i-camera"/></svg></button>
+    <button class="tab" id="tab-flavors"><svg><use href="#i-can"/></svg>Ízek</button>
+  </nav>
+
+  <!-- Új bejegyzés / íz módosítása -->
+  <dialog id="composer" class="sheet" aria-labelledby="composer-title">
+    <form class="composer" id="composer-form" autocomplete="off">
+      <header class="sheet-top">
+        <h2 id="composer-title"></h2>
+        <button type="button" class="icon-btn" id="composer-close" aria-label="Bezárás"><svg><use href="#i-close"/></svg></button>
+      </header>
+      <div class="preview">
+        <img id="composer-photo" alt="A most készült kép" hidden>
+        <p id="composer-busy">Kép előkészítése…</p>
+        <button type="button" class="btn small" id="retake">Új kép</button>
+      </div>
+      <div class="field">
+        <label for="flavor-input">Milyen ízű?</label>
+        <input id="flavor-input" type="text" maxlength="60" enterkeyhint="done" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Írd be az ízt" aria-describedby="flavor-hint">
+        <p class="hint" id="flavor-hint"></p>
+        <div class="chips" id="chips" role="group" aria-label="Mentett ízek"></div>
+      </div>
+      <footer class="sheet-foot"><button class="btn primary" id="composer-save">Mentés</button></footer>
+    </form>
+  </dialog>
+
+  <!-- Egy nap képei -->
+  <dialog id="day" class="sheet" aria-labelledby="day-title">
+    <header class="sheet-top">
+      <h2 id="day-title"></h2>
+      <button class="icon-btn" data-close aria-label="Bezárás"><svg><use href="#i-close"/></svg></button>
+    </header>
+    <div class="day-body" id="day-body"></div>
+    <footer class="sheet-foot"><button class="btn" id="day-add"></button></footer>
+  </dialog>
+
+  <!-- Íz átnevezése -->
+  <dialog id="flavor-dialog" class="card" aria-labelledby="flavor-dialog-title">
+    <form id="flavor-form" autocomplete="off">
+      <h2 id="flavor-dialog-title">Íz szerkesztése</h2>
+      <label for="flavor-name">Név</label>
+      <input id="flavor-name" type="text" maxlength="60" required spellcheck="false">
+      <div class="card-actions">
+        <button class="btn primary">Átnevezés</button>
+        <button type="button" class="btn danger" id="flavor-delete">Törlés a listából</button>
+        <button type="button" class="btn" data-close>Mégse</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Biztonsági mentés -->
+  <dialog id="backup" class="card" aria-labelledby="backup-title">
+    <h2 id="backup-title">Biztonsági mentés</h2>
+    <p>A képek és az ízek csak ezen a telefonon vannak meg. Ha törlöd a böngésző adatait vagy telefont cserélsz, a mentett fájlból tudod visszatölteni őket.</p>
+    <div class="card-actions">
+      <button class="btn primary" id="backup-create">Mentés fájlba</button>
+      <button class="btn" id="backup-restore">Visszatöltés fájlból</button>
+      <button class="btn" data-close>Bezárás</button>
+    </div>
+  </dialog>
+
+  <!-- Megerősítés -->
+  <dialog id="confirm" class="card" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <div class="card-actions">
+      <button class="btn danger" id="confirm-yes"></button>
+      <button class="btn" data-close>Mégse</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" popover="manual"></div>
+
+  <input id="pick-camera" type="file" accept="image/*" capture="environment" hidden>
+  <input id="pick-gallery" type="file" accept="image/*" hidden>
+  <input id="pick-backup" type="file" hidden>
+
+  <noscript>Az alkalmazáshoz engedélyezd a JavaScriptet.</noscript>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
